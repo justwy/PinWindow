@@ -104,8 +104,10 @@ open PinWindow.app
 ### Development build
 
 ```bash
-./build.sh                 # compile, ad-hoc sign, launch
+./build.sh                 # compile, sign, launch
 ```
+
+`build.sh` signs with a self-signed certificate named `Local Self-Signed Code Signing`, or the one named in `PINWINDOW_SIGN_IDENTITY`. The certificate keeps the code signing requirement the same across builds, so macOS keeps your Screen Recording and Accessibility grants. Run `./build.sh setup-cert` once to create it. Without the certificate, the build signs ad hoc and macOS asks for both permissions again after every build. See [Create the signing certificate](doc/create-signing-certificate.md).
 
 ### Signed & notarized DMG
 
