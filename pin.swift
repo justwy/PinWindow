@@ -406,6 +406,33 @@ class MirrorPanel {
     }
 }
 
+typealias IconCell = (x: Int, y: Int, w: Int, h: Int)
+
+/// Draws a 16x16 template image from grid cells, so macOS tints it for the menu bar and the toast.
+/// One grid cell is one point (two pixels on a Retina display), which keeps the edges crisp.
+/// A one-cell gap around the pin separates it from the window outline.
+func makePinIcon(window: [IconCell], pin: [IconCell]) -> NSImage {
+    let image = NSImage(size: NSSize(width: 16, height: 16), flipped: true) { _ in
+        NSColor.black.setFill()
+        for c in window { NSRect(x: c.x, y: c.y, width: c.w, height: c.h).fill() }
+        for c in pin { NSRect(x: c.x - 1, y: c.y - 1, width: c.w + 2, height: c.h + 2).fill(using: .clear) }
+        for c in pin { NSRect(x: c.x, y: c.y, width: c.w, height: c.h).fill() }
+        return true
+    }
+    image.isTemplate = true
+    return image
+}
+
+/// A small version of icon/PinWindow.svg: the pin is stuck in the window.
+let pinIcon = makePinIcon(
+    window: [(0, 3, 13, 1), (0, 3, 1, 12), (12, 3, 1, 12), (0, 14, 13, 1), (0, 5, 13, 1)],
+    pin: [(11, 0, 4, 1), (10, 1, 6, 3), (11, 4, 4, 1), (8, 5, 2, 1), (7, 6, 2, 1), (6, 7, 2, 1), (5, 8, 1, 1)])
+
+/// The pin lifted off the window, which leaves a hole where it was.
+let unpinIcon = makePinIcon(
+    window: [(0, 7, 13, 1), (0, 7, 1, 8), (12, 7, 1, 8), (0, 14, 13, 1), (0, 9, 13, 1), (5, 11, 2, 2)],
+    pin: [(11, 0, 4, 1), (10, 1, 6, 3), (11, 4, 4, 1), (9, 4, 2, 1), (8, 5, 2, 1)])
+
 // MARK: - Pin Manager
 
 class PinManager {
@@ -448,17 +475,19 @@ class PinManager {
             mirrors.removeAll { $0.scWindow.windowID == m.scWindow.windowID }
             m.stop()
             print("Unpinned '\(name)' (window \(m.scWindow.windowID))")
-            showHUD("📍 \(name)")
+            showHUD("Unpinned \(name)", icon: unpinIcon)
         }
         onPinChanged?()
     }
 
-    func unpinByWindowID(_ windowID: CGWindowID) {
+    /// `announce` is true only when the user unpinned this window; closing the window or quitting its app unpins silently.
+    func unpinByWindowID(_ windowID: CGWindowID, announce: Bool = false) {
         guard let idx = mirrors.firstIndex(where: { $0.scWindow.windowID == windowID }) else { return }
         let m = mirrors.remove(at: idx)
         let name = m.scWindow.owningApplication?.applicationName ?? "?"
         m.stop()
-        print("Auto-unpinned '\(name)'")
+        print(announce ? "Unpinned '\(name)'" : "Auto-unpinned '\(name)'")
+        if announce { showHUD("Unpinned \(name)", icon: unpinIcon) }
         onPinChanged?()
     }
 
@@ -471,7 +500,7 @@ class PinManager {
         mirrors.removeLast()
         m.stop()
         print("Unpinned '\(name)'")
-        showHUD("📍 \(name)")
+        showHUD("Unpinned \(name)", icon: unpinIcon)
         onPinChanged?()
     }
 
@@ -484,7 +513,7 @@ class PinManager {
         let count = mirrors.count
         mirrors.removeAll()
         print("Unpinned all (\(count) windows)")
-        showHUD("📍 All unpinned")
+        showHUD("All unpinned", icon: unpinIcon)
         onPinChanged?()
     }
 
@@ -586,7 +615,7 @@ class PinManager {
         Task { await m.start() }
 
         print("Pinned '\(name)' (window \(scWindow.windowID))")
-        showHUD("📌 \(name)")
+        showHUD(name)
         onPinChanged?()
     }
 
@@ -620,14 +649,13 @@ class PinManager {
         return result?.windows.first(where: { $0.windowID == windowID })
     }
 
-    private func showHUD(_ text: String) {
+    private func showHUD(_ text: String, icon: NSImage = pinIcon) {
         let w = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 220, height: 50),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         w.level = .screenSaver
         w.backgroundColor = NSColor.black.withAlphaComponent(0.75)
         w.isOpaque = false
         w.hasShadow = true
-        w.center()
         w.contentView?.wantsLayer = true
         w.contentView?.layer?.cornerRadius = 12
 
@@ -635,9 +663,24 @@ class PinManager {
         label.font = NSFont.systemFont(ofSize: 18, weight: .medium)
         label.textColor = .white
         label.alignment = .center
-        label.frame = w.contentView!.bounds
-        label.autoresizingMask = [.width, .height]
-        w.contentView?.addSubview(label)
+        let iconView = NSImageView(image: icon)
+        iconView.contentTintColor = .white
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            iconView.widthAnchor.constraint(equalToConstant: 32),
+            iconView.heightAnchor.constraint(equalToConstant: 32),
+        ])
+        let stack = NSStackView()
+        stack.setViews([iconView, label], in: .center)
+        stack.spacing = 8
+        stack.edgeInsets = NSEdgeInsets(top: 0, left: 24, bottom: 0, right: 24)
+        let size = NSSize(width: max(220, stack.fittingSize.width), height: 50)
+        w.setContentSize(size)
+        w.center()
+        stack.frame = NSRect(origin: .zero, size: size)
+        stack.autoresizingMask = [.width, .height]
+        w.contentView?.addSubview(stack)
         w.orderFrontRegardless()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { w.close() }
@@ -774,7 +817,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func updateMenuBarTitle() {
         let count = PinManager.shared.mirrors.count
-        statusItem?.button?.title = count > 0 ? "📌 \(count)" : "📌"
+        statusItem?.button?.image = pinIcon
+        statusItem?.button?.imagePosition = .imageLeft
+        statusItem?.button?.title = count > 0 ? " \(count)" : ""
     }
 
     @objc func pinAppAction(_ sender: NSMenuItem) {
@@ -785,7 +830,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func unpinAppAction(_ sender: NSMenuItem) {
         guard let windowID = sender.representedObject as? CGWindowID else { return }
-        PinManager.shared.unpinByWindowID(windowID)
+        PinManager.shared.unpinByWindowID(windowID, announce: true)
     }
 
     @objc func doUnpinAll() {

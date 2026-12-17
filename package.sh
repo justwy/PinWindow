@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 APP="PinWindow.app"
 BINARY="$APP/Contents/MacOS/PinWindow"
 SOURCE="pin.swift"
-VERSION="1.0"
+VERSION="$(plutil -extract CFBundleShortVersionString raw Info.plist)"
 DMG_NAME="PinWindow-${VERSION}.dmg"
 DIST_DIR="dist"
 
@@ -33,6 +33,9 @@ swiftc "$SOURCE" \
     -framework ScreenCaptureKit \
     -framework AVFoundation \
     -framework ApplicationServices
+
+cp Info.plist "$APP/Contents/Info.plist"
+cp icon/PinWindow.icns "$APP/Contents/Resources/PinWindow.icns"
 
 echo "      Compiled."
 

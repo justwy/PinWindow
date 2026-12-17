@@ -68,12 +68,12 @@ cd PinWindow
 
 ### Menu Bar
 
-Launch PinWindow — a 📌 icon appears in the menu bar. Click it to see:
+Launch PinWindow — a pin icon appears in the menu bar. Click it to see:
 
 - **PINNED** — currently pinned windows (click to unpin)
 - **PIN AN APP** — all running apps with visible windows (click to pin)
 
-The icon shows 📌 when idle and 📌 2 (with count) when windows are pinned.
+The icon shows the pin alone when idle, and the pin with a count (for example `2`) when windows are pinned.
 
 ### Hotkeys
 
@@ -104,8 +104,11 @@ open PinWindow.app
 ### Development build
 
 ```bash
-./build.sh                 # compile, ad-hoc sign, launch
+./build.sh                 # compile, sign, launch
+./build.sh install         # compile, sign, copy to /Applications, launch from there
 ```
+
+`build.sh` signs with a self-signed certificate named `Local Self-Signed Code Signing`, or the one named in `PINWINDOW_SIGN_IDENTITY`. The certificate keeps the code signing requirement the same across builds, so macOS keeps your Screen Recording and Accessibility grants. Run `./build.sh setup-cert` once to create it. Without the certificate, the build signs ad hoc and macOS asks for both permissions again after every build. See [Create the signing certificate](doc/create-signing-certificate.md).
 
 ### Signed & notarized DMG
 
