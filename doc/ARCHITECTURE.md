@@ -112,3 +112,5 @@ Apple's direction is toward more frequent permission re-authorization. The app s
 5. **First click still lands on whatever is under the mirror** — the panel ignores mouse events, so a click on it passes through to the real window only if the real window is directly underneath. If a different window covers the real window at that point on screen, that other window receives the click first.
 
 6. **No automated tests** — this repo has no test target. Verify the focus-hide behavior manually: rapid focus flapping between sibling windows of the same app, and a focus change during the ~150ms resize debounce window.
+
+7. **Capture indicators** — macOS marks a window that another app captures. The target window's red, yellow, and green buttons turn into one purple sharing pill, which opens the window menu (Close, Minimize, Move & Resize, Full Screen). The menu bar shows a matching purple icon. The pill stays while the mirror is hidden, because the stream slows down but does not stop. PinWindow cannot turn the indicators off. Apple documents neither indicator for this case, and the behavior is from developer reports and observation.
