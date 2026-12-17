@@ -74,7 +74,19 @@ else
     echo "No changes, skipping compile."
 fi
 
-# If run with arguments, pass them through to the binary
+if [ "${1:-}" = "install" ]; then
+    DEST="/Applications/PinWindow.app"
+    echo "Installing to $DEST..."
+    pkill -x PinWindow 2>/dev/null || true
+    sleep 0.5
+    ditto "$APP" "$DEST"
+    touch "$DEST"
+    codesign --verify "$DEST"
+    open "$DEST"
+    exit 0
+fi
+
+# If run with other arguments, pass them through to the binary
 if [ $# -gt 0 ]; then
     "$BINARY" "$@"
 else

@@ -54,6 +54,7 @@ Grant both in **System Settings → Privacy & Security**.
 ```bash
 ./build.sh              # signs with the local certificate if it exists, else ad hoc
 ./build.sh setup-cert   # create the certificate once
+./build.sh install      # also copy the app to /Applications
 ```
 
 See [Create the signing certificate](create-signing-certificate.md).
