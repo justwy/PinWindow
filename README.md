@@ -68,12 +68,12 @@ cd PinWindow
 
 ### Menu Bar
 
-Launch PinWindow — a 📌 icon appears in the menu bar. Click it to see:
+Launch PinWindow — a pin icon appears in the menu bar. Click it to see:
 
 - **PINNED** — currently pinned windows (click to unpin)
 - **PIN AN APP** — all running apps with visible windows (click to pin)
 
-The icon shows 📌 when idle and 📌 2 (with count) when windows are pinned.
+The icon shows the pin alone when idle, and the pin with a count (for example `2`) when windows are pinned.
 
 ### Hotkeys
 
